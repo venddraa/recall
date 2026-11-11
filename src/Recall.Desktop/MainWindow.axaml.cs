@@ -96,7 +96,7 @@ public partial class MainWindow : Window
             _storedFileCount = await _metadataStore.GetFileCountAsync(_lifetime.Token);
             _textFileCount = await _metadataStore.GetTextFileCountAsync(_lifetime.Token);
             _databaseReady = true;
-            await RestartMonitoringAsync();
+            await RestartMonitoringAsync(refreshCounts: false);
             if (IsVisible)
             {
                 UpdateFolderStatus();

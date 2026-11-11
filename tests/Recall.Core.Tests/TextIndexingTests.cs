@@ -72,6 +72,35 @@ public sealed class TextIndexingTests : IDisposable
     }
 
     [Fact]
+    public async Task MigratesExistingTextIndexAndCountsExtractedFilesThroughPartialIndex()
+    {
+        var store = CreateStore();
+        await store.InitializeAsync(Token);
+        var text = await WriteFile("indexed.txt", Encoding.UTF8.GetBytes("remembered content"));
+        var other = await WriteFile("archive.zip", Encoding.UTF8.GetBytes("unsupported"));
+        await store.IndexScanAsync([text, other], new PlainTextExtractor(1024), cancellationToken: Token);
+        using (var connection = Connect(store))
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = "DROP INDEX file_text_extracted_count; PRAGMA user_version = 3;";
+            command.ExecuteNonQuery();
+        }
+
+        await store.InitializeAsync(Token);
+        await store.InitializeAsync(Token);
+        Assert.Equal(1, await store.GetTextFileCountAsync(Token));
+        using var migrated = Connect(store);
+        using var verification = migrated.CreateCommand();
+        verification.CommandText = "PRAGMA user_version;";
+        Assert.Equal(4L, verification.ExecuteScalar());
+        verification.CommandText = "EXPLAIN QUERY PLAN SELECT COUNT(*) FROM file_text WHERE status = 'Extracted';";
+        using var planReader = verification.ExecuteReader();
+        Assert.True(planReader.Read());
+        var plan = planReader.GetString(3);
+        Assert.Contains("file_text_extracted_count", plan);
+    }
+
+    [Fact]
     public async Task SavesNormalizedTextAndSkipReasonsAcrossRestart()
     {
         var store = CreateStore();

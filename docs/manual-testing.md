@@ -205,3 +205,14 @@ pribadi; periksa isinya sebelum membagikannya.
 3. Jika ingin memperbarui launcher yang sudah terpasang, tutup Recall lalu
    jalankan `bash scripts/install-launcher.sh`. Buka dari launcher Fedora dan
    pastikan pencarian serta dialog tetap dapat digunakan.
+
+## 12. Review waktu loading saat membuka Recall
+
+1. Setelah memperbarui aplikasi, buka Recall. Database lama akan membuat indeks
+   hitungan teks satu kali; pada database besar pembukaan pertama bisa lebih lama.
+   Proses ini hanya mengubah database Recall, bukan dokumen asli.
+2. Tutup dan buka Recall lagi. Catat waktu dari jendela muncul sampai Search
+   siap dipakai; bandingkan dengan pembukaan pertama. Status jumlah file dan
+   teks harus tetap benar tanpa menjalankan scan ulang.
+3. Jika Scan on Startup aktif, matikan sementara di Tools → Settings untuk
+   membedakan waktu loading database dari waktu pemindaian folder.

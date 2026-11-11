@@ -27,7 +27,7 @@ public sealed class FileMetadataStore
             using var versionCommand = connection.CreateCommand();
             versionCommand.CommandText = "PRAGMA user_version;";
             var version = Convert.ToInt32(versionCommand.ExecuteScalar(), CultureInfo.InvariantCulture);
-            if (version is not (0 or 1 or 2 or 3))
+            if (version is not (0 or 1 or 2 or 3 or 4))
             {
                 throw new InvalidDataException($"Unsupported Recall database version: {version}.");
             }
@@ -96,6 +96,23 @@ public sealed class FileMetadataStore
                     FROM file_metadata AS m
                     LEFT JOIN file_text AS t ON t.file_id = m.id;
                     PRAGMA user_version = 3;
+                    """;
+                migrationCommand.ExecuteNonQuery();
+                cancellationToken.ThrowIfCancellationRequested();
+                transaction.Commit();
+            }
+
+            if (version < 4)
+            {
+                using var transaction = connection.BeginTransaction();
+                using var migrationCommand = connection.CreateCommand();
+                migrationCommand.Transaction = transaction;
+                // Counting extracted rows through this small partial index avoids
+                // reading the large document-content table on every startup.
+                migrationCommand.CommandText = """
+                    CREATE INDEX file_text_extracted_count ON file_text(file_id)
+                        WHERE status = 'Extracted';
+                    PRAGMA user_version = 4;
                     """;
                 migrationCommand.ExecuteNonQuery();
                 cancellationToken.ThrowIfCancellationRequested();

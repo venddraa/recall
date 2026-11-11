@@ -33,7 +33,7 @@ public partial class MainWindow
         }
     }
 
-    private async Task RestartMonitoringAsync()
+    private async Task RestartMonitoringAsync(bool refreshCounts = true)
     {
         await StopMonitoringAsync();
         _monitorProblem = null;
@@ -78,8 +78,11 @@ public partial class MainWindow
         try
         {
             await monitor.StartAsync(_lifetime.Token);
-            _storedFileCount = await _metadataStore!.GetFileCountAsync(_lifetime.Token);
-            _textFileCount = await _metadataStore.GetTextFileCountAsync(_lifetime.Token);
+            if (refreshCounts)
+            {
+                _storedFileCount = await _metadataStore!.GetFileCountAsync(_lifetime.Token);
+                _textFileCount = await _metadataStore.GetTextFileCountAsync(_lifetime.Token);
+            }
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
         {
